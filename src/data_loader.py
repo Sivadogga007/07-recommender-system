@@ -3,20 +3,46 @@ import pandas as pd
 from typing import Tuple
 
 def generate_movielens_dataset(num_users: int = 500, num_items: int = 200, num_interactions: int = 10000) -> pd.DataFrame:
-    """Generates a synthetic MovieLens interaction dataset (user_id, item_id, rating, timestamp)"""
+    """Generates a MovieLens-style interaction dataset with latent user-item preference cluster structures."""
     np.random.seed(42)
-    user_ids = np.random.randint(1, num_users + 1, size=num_interactions)
-    item_ids = np.random.randint(1, num_items + 1, size=num_interactions)
-    ratings = np.random.choice([1.0, 2.0, 3.0, 4.0, 5.0], size=num_interactions, p=[0.1, 0.1, 0.2, 0.3, 0.3])
-    timestamps = np.sort(np.random.randint(1600000000, 1700000000, size=num_interactions))
+
+    # 5 Latent Preference Clusters (e.g. Action, Sci-Fi, Drama, Comedy, Horror)
+    n_clusters = 5
+    user_clusters = np.random.randint(0, n_clusters, size=num_users + 1)
+    item_clusters = np.random.randint(0, n_clusters, size=num_items + 1)
+
+    user_list = []
+    item_list = []
+    rating_list = []
+    timestamp_list = []
+
+    base_time = 1600000000
+
+    for i in range(num_interactions):
+        u = np.random.randint(1, num_users + 1)
+        u_cluster = user_clusters[u]
+
+        # 75% chance of selecting item from user's preferred cluster
+        if np.random.rand() < 0.75:
+            matching_items = np.where(item_clusters[1:] == u_cluster)[0] + 1
+            item = np.random.choice(matching_items) if len(matching_items) > 0 else np.random.randint(1, num_items + 1)
+            rating = np.random.choice([4.0, 5.0], p=[0.4, 0.6])
+        else:
+            item = np.random.randint(1, num_items + 1)
+            rating = np.random.choice([1.0, 2.0, 3.0], p=[0.3, 0.4, 0.3])
+
+        user_list.append(u)
+        item_list.append(item)
+        rating_list.append(rating)
+        timestamp_list.append(base_time + i * 10 + np.random.randint(0, 5))
 
     df = pd.DataFrame({
-        "user_id": user_ids,
-        "item_id": item_ids,
-        "rating": ratings,
-        "timestamp": timestamps
+        "user_id": user_list,
+        "item_id": item_list,
+        "rating": rating_list,
+        "timestamp": timestamp_list
     })
-    # Remove duplicates keeping latest timestamp
+    # Remove duplicate user-item pairs keeping latest timestamp
     df = df.drop_duplicates(subset=["user_id", "item_id"], keep="last").reset_index(drop=True)
     return df
 
